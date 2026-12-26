@@ -7,7 +7,7 @@
 [![Tests](https://img.shields.io/badge/Tests-648%20passed-success)](prototype/README.md#testing)
 [![Phase](https://img.shields.io/badge/Phase-7%20Alpha-orange)](ROADMAP.md)
 
-**🎮 [Play Live Demo](https://seoca1.github.io/typing-language/)**
+**🎮 [Play Live Demo](https://seoca1.github.io/lingotype/)**
 
 ---
 
