@@ -29,6 +29,10 @@ export interface Target {
   acceptedInputs: string[];
   /** 의미 (선택, 표시 안 함) */
   meaning?: string;
+  /** 언어별 의미 맵 (en/ko/ja/es) — 원본 WordEntry 에서 그대로 전달 */
+  meanings?: Partial<Record<'en' | 'ko' | 'ja' | 'es', string>>;
+  /** 로마자 표기 (jp/zh 등) */
+  romaji?: string;
   /** 카테고리 */
   category?: string;
   /** 난이도 (1~5) */

@@ -17,6 +17,8 @@ export function createEnemy(
         ? [word.romaji]
         : [word.display, word.display.toLowerCase()],
     meaning: word.meaning,
+    meanings: word.meanings,
+    romaji: word.romaji,
     category: word.category,
     level: word.level,
   };

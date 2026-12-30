@@ -196,9 +196,9 @@ export function LearnScreen({ stage, enemies, onStart, onBack }: LearnScreenProp
               aria-label={`${v.display}, meaning ${v.meaning || 'unavailable'}, level ${v.level}, category ${v.category || 'general'}. Activate to view details.`}
             >
               <div className="learn-screen__vocab-display">{v.display}</div>
-              <div className="learn-screen__vocab-input">
-                {v.input}
-              </div>
+              {v.input && v.input !== v.display && (
+                <div className="learn-screen__vocab-input">{v.input}</div>
+              )}
               <div className="learn-screen__vocab-meaning">{v.meaning}</div>
               <div className="learn-screen__vocab-meta">
                 <span className="learn-screen__vocab-level">L{v.level}</span>
