@@ -7,6 +7,13 @@ import { EnemyTooltip } from './EnemyTooltip.js';
 import { getNativeLanguage } from '../data/nativeLanguage.js';
 import { t } from '../data/uiTranslations.js';
 import { loadOptions } from '../state/optionsStorage.js';
+import { getCurrentCharacter } from '../character/CharacterSelector.js';
+import {
+  ABILITY_LABEL,
+  ABILITY_USES,
+  abilityForCharacter,
+  nextCharFor,
+} from '../data/characterAbilities.js';
 
 interface StageScreenProps {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -94,6 +101,39 @@ export function StageScreen({
   }, [state.currentEnemy?.id, timeLimit]);
 
   const remainingPct = timeLimit > 0 ? (remainingMs / timeLimit) * 100 : 0;
+
+  // ---- 캐릭터 능력 (지금은 힌트형만) ----
+  const ability = abilityForCharacter(getCurrentCharacter());
+  const maxAbilityUses = ABILITY_USES[ability];
+  const [abilityUses, setAbilityUses] = useState(maxAbilityUses);
+  const [hintChar, setHintChar] = useState<string | null>(null);
+  const hintTimerRef = useRef<number | null>(null);
+
+  // 스테이지가 바뀌면 능력 사용 횟수와 힌트를 초기화한다.
+  useEffect(() => {
+    setAbilityUses(maxAbilityUses);
+    setHintChar(null);
+  }, [state.currentStage?.id, maxAbilityUses]);
+
+  useEffect(
+    () => () => {
+      if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
+    },
+    []
+  );
+
+  const useHint = () => {
+    if (abilityUses <= 0) return;
+    const next = nextCharFor(state.currentEnemy?.target, state.buffer);
+    if (!next) return;
+    setAbilityUses((n) => n - 1);
+    setHintChar(next);
+    if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
+    hintTimerRef.current = window.setTimeout(() => setHintChar(null), 2500);
+    // 버튼 클릭으로 포커스가 옮겨가면 타이핑이 끊긴다. 숨은 입력으로 되돌린다.
+    const input = document.querySelector<HTMLInputElement>('input[aria-label$="typing input"]');
+    input?.focus();
+  };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newVolume = parseFloat(e.target.value);
@@ -281,6 +321,24 @@ export function StageScreen({
             />
           </div>
         </div>
+        {maxAbilityUses > 0 && (
+          <div className="ability-block">
+            <button
+              type="button"
+              className="ability-btn"
+              onClick={useHint}
+              disabled={abilityUses <= 0}
+              aria-label={`${ABILITY_LABEL[ability].ko} ${abilityUses}회 남음`}
+            >
+              💡 {ABILITY_LABEL[ability].ko} {abilityUses}
+            </button>
+            {hintChar && (
+              <p className="ability-hint" data-testid="ability-hint">
+                다음 글자: <strong>{hintChar}</strong>
+              </p>
+            )}
+          </div>
+        )}
         <div className="hover-hint">
           <small>{t('tipHoverForMeaning', getNativeLanguage())}</small>
         </div>

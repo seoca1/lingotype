@@ -199,6 +199,34 @@ body {
   display: block;
 }
 
+.ability-block {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.ability-btn {
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid #4b5563;
+  background: #1f2937;
+  color: #f3f4f6;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ability-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ability-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #fbbf24;
+}
+
 .word-timer {
   height: 8px;
   border-radius: 4px;
