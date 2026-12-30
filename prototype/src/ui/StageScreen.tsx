@@ -1,11 +1,12 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import type { RefObject } from 'react';
 import type { GameState } from '../state/gameReducer.js';
-import type { StageConfig, Target } from '../types.js';
+import type { DifficultyPreference, StageConfig, Target } from '../types.js';
 import { getAudioManager } from '../audio/AudioManager.js';
 import { EnemyTooltip } from './EnemyTooltip.js';
 import { getNativeLanguage } from '../data/nativeLanguage.js';
 import { t } from '../data/uiTranslations.js';
+import { loadOptions } from '../state/optionsStorage.js';
 
 interface StageScreenProps {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -21,6 +22,25 @@ interface StageScreenProps {
   /** Caps Lock detected during Korean jamo input — triggers an aria-live
       announcement for SR users (the canvas overlay is invisible to SR). */
   capsLockWarning?: boolean;
+  /** Called once when the current word's time limit runs out. */
+  onWordTimeout?: () => void;
+}
+
+/**
+ * 단어 하나에 주어진 시간. 긴 단어일수록 조금 더 준다.
+ * 너무 짧으면 불가능하고 너무 길면 긴장이 사라져서 5~15초로 자른다.
+ */
+export function wordTimeLimitMs(
+  target: Target | null | undefined,
+  difficulty: DifficultyPreference = 'normal'
+): number {
+  if (!target) return 0;
+  const romaji = target.acceptedInputs?.[0] ?? '';
+  const len = Math.max(target.text.length, romaji.length, 1);
+  const base = Math.min(15, Math.max(5, 4 + len * 0.8));
+  // 느린 학습자를 벌하지 않도록 난이도 설정이 시간을 늘리고 줄인다.
+  const scale = difficulty === 'easy' ? 1.6 : difficulty === 'hard' ? 0.75 : 1;
+  return Math.round(base * scale * 1000);
 }
 
 export function StageScreen({
@@ -33,6 +53,7 @@ export function StageScreen({
   onCanvasClick,
   onBackToMenu,
   capsLockWarning = false,
+  onWordTimeout,
 }: StageScreenProps) {
   const audio = getAudioManager();
   const [volume, setVolume] = useState(audio.getVolume());
@@ -45,6 +66,34 @@ export function StageScreen({
     mouseY: number;
   } | null>(null);
   const hideTooltipTimeoutRef = useRef<number | null>(null);
+
+  // ---- 단어별 제한 시간 (실패 비용) ----
+  const [difficulty] = useState<DifficultyPreference>(() => loadOptions().difficulty);
+  const timeLimit = wordTimeLimitMs(state.currentEnemy?.target, difficulty);
+  const [remainingMs, setRemainingMs] = useState(timeLimit);
+  const timeoutFiredRef = useRef<string | null>(null);
+  const onWordTimeoutRef = useRef(onWordTimeout);
+  onWordTimeoutRef.current = onWordTimeout;
+
+  useEffect(() => {
+    if (!timeLimit || !state.currentEnemy) return;
+    const enemyId = state.currentEnemy.id;
+    const startedAt = Date.now();
+    timeoutFiredRef.current = null;
+    setRemainingMs(timeLimit);
+    const id = window.setInterval(() => {
+      const left = timeLimit - (Date.now() - startedAt);
+      setRemainingMs(Math.max(0, left));
+      if (left <= 0 && timeoutFiredRef.current !== enemyId) {
+        timeoutFiredRef.current = enemyId;
+        window.clearInterval(id);
+        onWordTimeoutRef.current?.();
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [state.currentEnemy?.id, timeLimit]);
+
+  const remainingPct = timeLimit > 0 ? (remainingMs / timeLimit) * 100 : 0;
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newVolume = parseFloat(e.target.value);
@@ -217,6 +266,20 @@ export function StageScreen({
           <p aria-hidden="true">Combo: {state.combo} (max: {state.comboMax})</p>
           <p aria-hidden="true">WPM: {state.wpm.toFixed(0)}</p>
           <p aria-hidden="true">ACC: {state.accuracy.toFixed(0)}%</p>
+        </div>
+        {/* 목숨과 남은 시간 — hud-info(스크린리더 영역) 밖에 둔다.
+            타이머는 0.1초마다 갱신되므로 SR에 노출하면 계속 읽어 버린다. */}
+        <div className="word-timer-block">
+          <p className="word-timer-lives" data-testid="stage-lives">
+            Lives: {'♥'.repeat(state.lives)}
+            {'♡'.repeat(Math.max(0, 3 - state.lives))}
+          </p>
+          <div className="word-timer" aria-hidden="true">
+            <div
+              className={`word-timer__fill${remainingPct < 30 ? ' word-timer__fill--low' : ''}`}
+              style={{ width: `${remainingPct}%` }}
+            />
+          </div>
         </div>
         <div className="hover-hint">
           <small>{t('tipHoverForMeaning', getNativeLanguage())}</small>

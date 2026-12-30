@@ -44,6 +44,8 @@ interface ResultScreenProps {
   stageRecords?: Record<string, StageRecord>;
   /** ID of the stage just cleared — used to compute newly unlocked */
   clearedStageId?: string;
+  /** 목숨을 다 잃어 실패로 끝난 스테이지 */
+  failed?: boolean;
 }
 
 /** A single weak-word chip entry — id + optional stats from wordMastery. */
@@ -112,6 +114,7 @@ export function ResultScreen({
   onShowBadges,
   stageRecords,
   clearedStageId,
+  failed = false,
 }: ResultScreenProps) {
   const [dailyLessonOpen, setDailyLessonOpen] = useState(false);
   const [dailyLessonDismissed, setDailyLessonDismissed] = useState(false);
@@ -210,7 +213,7 @@ export function ResultScreen({
     // aria-labelledby so SR users navigating by landmarks can jump
     // straight to the result region.
     <section className="result-screen" role="region" aria-labelledby="result-screen-title">
-      <h1 id="result-screen-title">Stage Result</h1>
+      <h1 id="result-screen-title">{failed ? 'Stage Failed' : 'Stage Result'}</h1>
       <div className="result-summary">
         <p>Score: <strong>{score}</strong></p>
         <p>Defeated: <strong>{enemiesDefeated}</strong></p>

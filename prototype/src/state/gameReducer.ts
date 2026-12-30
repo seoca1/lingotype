@@ -36,13 +36,21 @@ export interface GameState {
   lastHitCorrect: boolean;
   lastHitCharIndex: number;
   lastHitTime: number;
+  /** 남은 목숨 — 단어 제한 시간을 넘기면 하나씩 줄고, 0이면 스테이지 실패 */
+  lives: number;
+  /** 스테이지가 목숨을 다 잃어 실패했는지 */
+  stageFailed: boolean;
 }
+
+/** 스테이지당 목숨 */
+export const STAGE_LIVES = 3;
 
 export type GameAction =
   | { type: 'START_STAGE'; stage: StageConfig; enemy: Enemy }
   | { type: 'SET_ENEMY'; enemy: Enemy }
   | { type: 'KEY_INPUT'; result: MatchResult; romajiHint?: string }
   | { type: 'ENEMY_DEFEATED'; nextEnemy: Enemy | null; scoreDelta: number; cleared: boolean }
+  | { type: 'WORD_TIMEOUT'; nextEnemy: Enemy | null }
   | { type: 'END_STAGE'; missions: MissionConfig[]; results: { missionId: string; cleared: boolean }[] }
   | { type: 'BACK_TO_MENU' }
   | { type: 'START_CHARTEST' }
@@ -90,6 +98,8 @@ export const initialState: GameState = {
   lastHitCorrect: false,
   lastHitCharIndex: -1,
   lastHitTime: 0,
+  lives: STAGE_LIVES,
+  stageFailed: false,
 };
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -114,6 +124,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         totalErrors: 0,
         missions: action.stage.missions,
         missionResults: [],
+        lives: STAGE_LIVES,
+        stageFailed: false,
       };
 
     case 'SET_ENEMY':
@@ -151,6 +163,26 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         combo: 0,
         romajiHint: undefined,
       };
+
+    case 'WORD_TIMEOUT': {
+      const lives = state.lives - 1;
+      const failed = lives <= 0;
+      return {
+        ...state,
+        lives: Math.max(0, lives),
+        currentEnemy: failed ? state.currentEnemy : action.nextEnemy,
+        buffer: '',
+        combo: 0,
+        totalErrors: state.totalErrors + 1,
+        lastHitCorrect: false,
+        lastHitCharIndex: -1,
+        stageFailed: failed,
+        phase: failed ? 'result' : state.phase,
+        missionResults: failed
+          ? state.missions.map((m) => ({ missionId: m.id, cleared: false }))
+          : state.missionResults,
+      };
+    }
 
     case 'END_STAGE':
       return {

@@ -543,6 +543,7 @@ export function App() {
         currentLanguage={stageLanguage}
         stageRecords={state.player.stageRecords}
         clearedStageId={state.currentStage?.id}
+        failed={state.stageFailed}
         onPracticeStage={(stageId) => {
           // Find the stage and start it
           const stage = SAMPLE_STAGES.find((s) => s.id === stageId);
@@ -568,6 +569,38 @@ export function App() {
 
   const stage = state.currentStage;
   const enabled = state.phase === 'stage';
+
+  /**
+   * 단어 제한 시간이 끝났을 때. 목숨을 하나 잃고 다음 단어로 넘어간다.
+   * 목숨이 0이 되면 reducer가 스테이지를 실패로 끝낸다.
+   */
+  const handleWordTimeout = () => {
+    const stageState = stageStateRef.current;
+    const handler = handlerRef.current;
+    if (!stageState || !handler) return;
+
+    advanceStage(stageState);
+    const nextEnemy = getCurrentEnemy(stageState);
+    const fx = effectsRef.current;
+    if (fx) {
+      spawnPopup(fx, CANVAS_W / 2, 290, 'TIME UP', '#ff5566', 40);
+      spawnFlash(fx, '#ff5566', 0.15, 120);
+    }
+    try {
+      getAudioManager().play('key-incorrect');
+    } catch {
+      // audio is best-effort
+    }
+
+    dispatch({ type: 'WORD_TIMEOUT', nextEnemy });
+
+    if (nextEnemy) {
+      handler.reset();
+      handler.setTarget(nextEnemy.target);
+      const next = handler.getExpectedChar();
+      keyboardRef.current?.setHint(next || null);
+    }
+  };
 
   const handleWordComplete = (lastChar: string, event: KeyboardEvent) => {
     const handler = handlerRef.current;
@@ -853,6 +886,7 @@ export function App() {
         canvasHeight={canvasSize.height}
         onCanvasClick={handleCanvasClick}
         onBackToMenu={handleOSEscape}
+        onWordTimeout={handleWordTimeout}
       />
       <OSKeyboardInput
         ref={osKeyboardRef}
