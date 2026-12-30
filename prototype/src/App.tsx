@@ -472,22 +472,9 @@ export function App() {
     );
   }
 
-  // 메뉴 화면 (선택된 언어의 스테이지만 표시)
-  if (state.phase === 'menu') {
-    return (
-      <Menu
-        language={selectedLanguage}
-        onStartStage={handleStartStage}
-        onShowCharacterSelect={handleShowCharacterSelect}
-        onBackToLanguageSelect={handleBackToLanguageSelect}
-        onShowSettings={() => setShowSettings(true)}
-        onShowOptions={() => setShowOptions(true)}
-        onShowBadges={() => setShowBadges(true)}
-        stageRecords={state.player.stageRecords}
-      />
-    );
-  }
-
+  // 오버레이 화면(설정·옵션·배지)은 phase 분기보다 먼저 검사한다.
+  // 예전에는 menu 분기가 먼저 return 해서 버튼을 눌러도 화면이 열리지 않았고,
+  // 켜진 상태가 남아 다음 이동에서 엉뚱한 화면이 떴다.
   if (showBadges) {
     const langArr: import('./types.js').Language[] = selectedLanguage ? [selectedLanguage] : [];
     return (
@@ -510,6 +497,22 @@ export function App() {
 
   if (showOptions) {
     return <OptionsScreen onClose={() => setShowOptions(false)} />;
+  }
+
+  // 메뉴 화면 (선택된 언어의 스테이지만 표시)
+  if (state.phase === 'menu') {
+    return (
+      <Menu
+        language={selectedLanguage}
+        onStartStage={handleStartStage}
+        onShowCharacterSelect={handleShowCharacterSelect}
+        onBackToLanguageSelect={handleBackToLanguageSelect}
+        onShowSettings={() => setShowSettings(true)}
+        onShowOptions={() => setShowOptions(true)}
+        onShowBadges={() => setShowBadges(true)}
+        stageRecords={state.player.stageRecords}
+      />
+    );
   }
 
   if (state.phase === 'chartest') {
