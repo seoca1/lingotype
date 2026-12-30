@@ -6,6 +6,8 @@
 
 import { useState } from 'react';
 import type { Language } from '../types.js';
+import { getAllLanguageCodes } from '../language/index.js';
+import { ALL_STAGES } from '../data/stages.js';
 
 interface TutorialProps {
   onComplete: () => void;
@@ -131,7 +133,7 @@ export function Tutorial({ onComplete, onStartTutorialStage }: TutorialProps) {
           >
             <ul role="list" aria-label="Game features list">
               <li className="feature">
-                <h3>🌍 4개 언어</h3>
+                <h3>🌍 {getAllLanguageCodes().length}개 언어</h3>
                 <p>각 언어의 고유한 입력 방식 지원</p>
               </li>
               <li className="feature">
@@ -139,7 +141,7 @@ export function Tutorial({ onComplete, onStartTutorialStage }: TutorialProps) {
                 <p>단어를 타이핑하여 적을 물리치세요</p>
               </li>
               <li className="feature">
-                <h3>🎯 40+ 스테이지</h3>
+                <h3>🎯 {ALL_STAGES.length}개 스테이지</h3>
                 <p>단어부터 단락까지 단계적 학습</p>
               </li>
               <li className="feature">

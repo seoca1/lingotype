@@ -129,7 +129,7 @@ export function LanguageSelection({
           </button>
         )}
         <p className="language-selection-info" id="language-selection-footer-info">
-          {t('languagesSupported', getNativeLanguage())} ·{' '}
+          {t('languagesSupported', getNativeLanguage()).replace('{n}', String(languages.length))} ·{' '}
           {t('footerHint', getNativeLanguage())}
         </p>
       </footer>

@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "lessons:build": "bash -c 'command -v uv >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 && cd .. && uv run --with pyyaml python scripts/build-daily-lessons.py || echo \"[lessons:build] skipped (uv/python3 unavailable, using existing dailyLessons.json)\"'",
-    "lessons:validate": "bash -c 'command -v python3 >/dev/null 2>&1 && cd .. && python3 scripts/validate-daily-lessons.py || echo \"[lessons:validate] skipped (python3 unavailable)\"'",
+    "lessons:build": "bash -c 'if command -v uv >/dev/null 2>&1; then cd .. && uv run --with pyyaml python scripts/build-daily-lessons.py; else echo \"[lessons:build] skipped (uv not installed, using committed dailyLessons.json)\"; fi'",
+    "lessons:validate": "bash -c 'if command -v python3 >/dev/null 2>&1; then cd .. && python3 scripts/validate-daily-lessons.py; else echo \"[lessons:validate] skipped (python3 not installed)\"; fi'",
     "prebuild": "npm run lessons:build && npm run lessons:validate",
     "build": "tsc -b && vite build",
     "preview": "vite preview",

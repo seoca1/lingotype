@@ -24,11 +24,9 @@
  *     data-testid="learn-screen-filter-status" on a visually-hidden
  *     selection region. Previously skipped because the markers did not
  *     exist; now they do, so the assertions are live.
- *   - `welcome copy advertises 6 languages (no longer 4)`: skipped —
- *     local Tutorial ships 4-language copy ("4개 언어"); adopting the
- *     6-language welcome is OUT of this slice's additive-production scope
- *     and belongs to the future language-expansion slice. Reason:
- *     `feature-deferred: 6-lang Tutorial not adopted locally`.
+ *   - `welcome copy advertises 6 languages (no longer 4)`: ADOPTED
+ *     (2026-12-30) — the welcome card now renders the registered
+ *     language count from the registry instead of a hardcoded 4.
  *   - `welcome lists all 6 language names`: skipped — same reason as
  *     above; the local welcome mentions only 4 language names
  *     (영어/일본어/스페인어/한국어).
@@ -67,6 +65,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Tutorial } from '../../src/ui/Tutorial.js';
+import { getAllLanguageCodes } from '../../src/language/index.js';
 import { Menu } from '../../src/ui/Menu.js';
 import { LearnScreen } from '../../src/ui/LearnScreen.js';
 import { LanguageSelection } from '../../src/ui/LanguageSelection.js';
@@ -126,12 +125,12 @@ describe('Phase 17 — Tutorial welcome page carries the Slice 2 landmarks', () 
     expect(html).toContain('<li class="feature">');
   });
 
-  it('welcome page still ships the local "4개 언어" copy (6-lang adoption is deferred)', () => {
+  it('welcome page advertises the real language count instead of a hardcoded 4', () => {
     const html = renderToStaticMarkup(
       <Tutorial onComplete={() => {}} onStartTutorialStage={() => {}} />
     );
-    expect(html).toContain('4개 언어');
-    expect(html).not.toContain('6개 언어');
+    expect(html).not.toContain('4개 언어');
+    expect(html).toContain(`${getAllLanguageCodes().length}개 언어`);
   });
 
   it('welcome page keeps the 시작하기 + 건너뛰기 CTA buttons', () => {

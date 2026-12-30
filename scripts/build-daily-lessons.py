@@ -537,6 +537,16 @@ def build_lesson_from_source(
         # + Vocabulary list section for richer content.
         raw_excerpt = extract_source_excerpt(source_page["body"], max_chars=RAW_EXCERPT_MAX)
 
+    # No source material means no lesson: emitting one produces a lesson the
+    # validator rejects (raw.excerpt too short), which used to slip through a
+    # masked build step.
+    if len(raw_excerpt) < RAW_EXCERPT_MIN:
+        print(
+            f"[skip] {lang}_{source_page['stem']}: raw excerpt {len(raw_excerpt)} chars "
+            f"(min {RAW_EXCERPT_MIN}) — no source material, lesson not generated"
+        )
+        return None
+
     # Estimate read time (rough: 200 chars/min for non-native)
     total_chars = len(raw_excerpt) + sum(
         p["sizeChars"] for p in vocab_pages + expr_pages + ([culture_page] if culture_page else [])
@@ -643,6 +653,13 @@ def find_related_stages(lang: str, source_stem: str) -> list[str]:
 # ============================================================================
 
 def main():
+    if not LANGUAGE_ROOT.exists():
+        print(
+            f"[skip] Language wiki not found at {LANGUAGE_ROOT} — "
+            "keeping the committed dailyLessons.json (this step only regenerates on the Mac)."
+        )
+        return
+
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     all_lessons = []

@@ -1,9 +1,9 @@
 {
   "generatedAt": "2026-09-23T03:37:12.344304",
   "schemaVersion": "1.1",
-  "lessonCount": 99,
+  "lessonCount": 97,
   "byLanguage": {
-    "en": 25,
+    "en": 23,
     "jp": 23,
     "es": 30,
     "kr": 21
@@ -376,38 +376,6 @@
         "business-basics.md"
       ],
       "culture": "american-standup-comedy.md",
-      "meta": {
-        "estimatedReadMinutes": 10,
-        "relatedStages": [
-          "en_1_1",
-          "en_1_2",
-          "en_1_3",
-          "en_2_1",
-          "en_2_2"
-        ]
-      }
-    },
-    {
-      "id": "en_verbs-stative_20260923",
-      "date": "2026-09-23",
-      "language": "en",
-      "sourceTopic": "verbs-stative.md",
-      "raw": {
-        "sourceFile": "",
-        "excerpt": ""
-      },
-      "vocabulary": [
-        "ordinal-numbers-vocabulary.ko.md",
-        "career-vocabulary.md",
-        "business-vocabulary.ko.md",
-        "body-vocabulary.md",
-        "months-vocabulary.ko.md"
-      ],
-      "expressions": [
-        "greetings.md",
-        "business-basics.md"
-      ],
-      "culture": "american-mlk-day.md",
       "meta": {
         "estimatedReadMinutes": 10,
         "relatedStages": [
@@ -911,38 +879,6 @@
         "business-basics.md"
       ],
       "culture": "american-standup-comedy.md",
-      "meta": {
-        "estimatedReadMinutes": 10,
-        "relatedStages": [
-          "en_1_1",
-          "en_1_2",
-          "en_1_3",
-          "en_2_1",
-          "en_2_2"
-        ]
-      }
-    },
-    {
-      "id": "en_verbs-dynamic_20260923",
-      "date": "2026-09-23",
-      "language": "en",
-      "sourceTopic": "verbs-dynamic.md",
-      "raw": {
-        "sourceFile": "",
-        "excerpt": ""
-      },
-      "vocabulary": [
-        "ordinal-numbers-vocabulary.ko.md",
-        "career-vocabulary.md",
-        "business-vocabulary.ko.md",
-        "body-vocabulary.md",
-        "months-vocabulary.ko.md"
-      ],
-      "expressions": [
-        "greetings.md",
-        "business-basics.md"
-      ],
-      "culture": "american-mlk-day.md",
       "meta": {
         "estimatedReadMinutes": 10,
         "relatedStages": [

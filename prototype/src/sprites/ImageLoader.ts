@@ -115,14 +115,12 @@ class ImageLoaderClass {
         img.crossOrigin = 'anonymous'; // Enable CORS
         finalUrl = config.src;
       } else {
-        // Relative path - detect base URL from current location
-        // GitHub Pages: /typing-language/, Local dev: /
-        const pathname = window.location.pathname;
-        const base = pathname.includes('/typing-language/') ? '/typing-language/' : '/';
-        
-        // Remove leading slash from config.src if base already has trailing slash
+        // Relative path - use the build's base URL so GitHub Pages
+        // sub-path deploys (/lingotype/) resolve correctly.
+        const viteEnv = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
+        const base = viteEnv?.BASE_URL || '/';
         const cleanSrc = config.src.startsWith('/') ? config.src.slice(1) : config.src;
-        finalUrl = base + cleanSrc;
+        finalUrl = base.endsWith('/') ? base + cleanSrc : `${base}/${cleanSrc}`;
       }
       
       console.log(`[ImageLoader] Loading: ${config.src} → ${finalUrl}`);

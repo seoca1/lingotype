@@ -237,7 +237,7 @@ export const UI_STRINGS: Record<TranslationKey, Record<NativeLanguage, string>> 
     ja: 'ヒント: 設定は自動保存され、ブラウザセッション間で同期されます。',
     es: 'Consejo: los ajustes se guardan automáticamente y se sincronizan entre sesiones.',
   },
-  languagesSupported: { en: '4 languages supported', ko: '4개 언어 지원', ja: '4言語対応', es: '4 idiomas soportados' },
+  languagesSupported: { en: '{n} languages supported', ko: '{n}개 언어 지원', ja: '{n}言語対応', es: '{n} idiomas soportados' },
 };
 
 /**
