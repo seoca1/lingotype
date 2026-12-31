@@ -6,7 +6,7 @@ import { getAudioManager } from '../audio/AudioManager.js';
 import { EnemyTooltip } from './EnemyTooltip.js';
 import { getNativeLanguage } from '../data/nativeLanguage.js';
 import { t } from '../data/uiTranslations.js';
-import { loadOptions } from '../state/optionsStorage.js';
+import { loadOptions, saveOptions } from '../state/optionsStorage.js';
 import { getCurrentCharacter } from '../character/CharacterSelector.js';
 import {
   ABILITY_LABEL,
@@ -31,6 +31,8 @@ interface StageScreenProps {
   capsLockWarning?: boolean;
   /** Called once when the current word's time limit runs out. */
   onWordTimeout?: () => void;
+  /** 현재 입력해야 할 글자(자모 단위 언어는 자모). 힌트 버튼이 쓴다. */
+  getExpectedChar?: () => string;
 }
 
 /**
@@ -61,6 +63,7 @@ export function StageScreen({
   onBackToMenu,
   capsLockWarning = false,
   onWordTimeout,
+  getExpectedChar,
 }: StageScreenProps) {
   const audio = getAudioManager();
   const [volume, setVolume] = useState(audio.getVolume());
@@ -105,15 +108,22 @@ export function StageScreen({
   // ---- 캐릭터 능력 (지금은 힌트형만) ----
   const ability = abilityForCharacter(getCurrentCharacter());
   const maxAbilityUses = ABILITY_USES[ability];
+  // 아직 구현하지 않은 능력(부활·콤보)은 버튼을 띄우지 않는다.
+  // 사용 횟수만 보고 띄우면 "부활 1" 버튼이 힌트 로직을 실행하게 된다.
+  const abilityReady = ability === 'hint';
   const [abilityUses, setAbilityUses] = useState(maxAbilityUses);
   const [hintChar, setHintChar] = useState<string | null>(null);
   const hintTimerRef = useRef<number | null>(null);
 
-  // 스테이지가 바뀌면 능력 사용 횟수와 힌트를 초기화한다.
+  // 사용 횟수는 스테이지 단위다. 단어가 바뀌어도 충전되지 않는다.
   useEffect(() => {
     setAbilityUses(maxAbilityUses);
-    setHintChar(null);
   }, [state.currentStage?.id, maxAbilityUses]);
+
+  // 힌트 문구는 단어 단위다. 다음 단어로 넘어가면 이전 힌트를 지운다.
+  useEffect(() => {
+    setHintChar(null);
+  }, [state.currentEnemy?.id]);
 
   useEffect(
     () => () => {
@@ -124,7 +134,7 @@ export function StageScreen({
 
   const useHint = () => {
     if (abilityUses <= 0) return;
-    const next = nextCharFor(state.currentEnemy?.target, state.buffer);
+    const next = getExpectedChar?.() || nextCharFor(state.currentEnemy?.target, state.buffer);
     if (!next) return;
     setAbilityUses((n) => n - 1);
     setHintChar(next);
@@ -145,6 +155,9 @@ export function StageScreen({
     const newEnabled = !soundEnabled;
     setSoundEnabled(newEnabled);
     audio.setEnabled(newEnabled);
+    // 옵션 화면과 같은 값을 쓰도록 저장한다. 예전에는 스테이지 토글이 저장되지 않아
+    // 다음 판에서 소리가 다시 켜졌다.
+    saveOptions({ ...loadOptions(), sound: newEnabled });
   };
 
   /**
@@ -321,7 +334,7 @@ export function StageScreen({
             />
           </div>
         </div>
-        {maxAbilityUses > 0 && (
+        {abilityReady && maxAbilityUses > 0 && (
           <div className="ability-block">
             <button
               type="button"

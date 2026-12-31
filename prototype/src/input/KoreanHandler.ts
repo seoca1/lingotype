@@ -81,6 +81,23 @@ function composeSyllable(lead: string, vowel: string, trail: string | null): str
 }
 
 // 음절을 자모 시퀀스로 분해 (힌트 계산용)
+const COMPOUND_JAMO: Record<string, string[]> = {
+  // 겹자음
+  ㄲ: ['ㄱ', 'ㄱ'], ㄸ: ['ㄷ', 'ㄷ'], ㅃ: ['ㅂ', 'ㅂ'], ㅆ: ['ㅅ', 'ㅅ'], ㅉ: ['ㅈ', 'ㅈ'],
+  // 겹모음
+  ㅘ: ['ㅗ', 'ㅏ'], ㅙ: ['ㅗ', 'ㅐ'], ㅚ: ['ㅗ', 'ㅣ'],
+  ㅝ: ['ㅜ', 'ㅓ'], ㅞ: ['ㅜ', 'ㅔ'], ㅟ: ['ㅜ', 'ㅣ'], ㅢ: ['ㅡ', 'ㅣ'],
+  // 겹받침
+  ㄳ: ['ㄱ', 'ㅅ'], ㄵ: ['ㄴ', 'ㅈ'], ㄶ: ['ㄴ', 'ㅎ'], ㄺ: ['ㄹ', 'ㄱ'], ㄻ: ['ㄹ', 'ㅁ'],
+  ㄼ: ['ㄹ', 'ㅂ'], ㄽ: ['ㄹ', 'ㅅ'], ㄾ: ['ㄹ', 'ㅌ'], ㄿ: ['ㄹ', 'ㅍ'], ㅀ: ['ㄹ', 'ㅎ'],
+  ㅄ: ['ㅂ', 'ㅅ'],
+};
+
+/** 겹자모를 구성 자모로 펼친다 (decomposeSyllable과 같은 순서를 쓰기 위해서) */
+export function expandCompoundJamo(jamo: string): string[] {
+  return COMPOUND_JAMO[jamo] ?? [jamo];
+}
+
 export function decomposeSyllable(syllable: string): string[] {
   const code = syllable.charCodeAt(0);
   if (code < 0xAC00 || code > 0xD7A3) return [syllable];
@@ -462,6 +479,32 @@ export class KoreanHandler extends BaseInputHandler {
 
   getBuffer(): string {
     return this.getComposedDisplay();
+  }
+
+  // 한국어는 자모 단위로 입력한다. 완성형 음절이 아니라 "다음에 눌러야 할 자모"를 알려 준다.
+  getHintChar(): string {
+    if (!this.target) return '';
+    const target = this.target.text;
+    const composed = this.getComposedDisplay();
+    const p = this.pending;
+
+    // 입력 중인 음절의 위치 (pending이 있으면 composed의 마지막 글자가 그 음절이다)
+    const syllableIndex = p.lead ? composed.length - 1 : composed.length;
+    const syllable = target[syllableIndex];
+    if (!syllable) return '';
+
+    const typed: string[] = [];
+    if (p.lead) typed.push(...expandCompoundJamo(p.lead));
+    if (p.vowel) typed.push(...expandCompoundJamo(p.vowel));
+    if (p.trail) typed.push(...expandCompoundJamo(p.trail));
+
+    const remaining = decomposeSyllable(syllable).slice(typed.length);
+    if (remaining.length > 0) return remaining[0];
+
+    // 이 음절은 다 입력했다. 다음 음절의 첫 자모로 넘어간다.
+    const nextSyllable = target[syllableIndex + 1];
+    if (!nextSyllable) return '';
+    return decomposeSyllable(nextSyllable)[0] ?? nextSyllable;
   }
 
   getHint(): string | undefined {

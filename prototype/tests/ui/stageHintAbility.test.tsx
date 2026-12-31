@@ -66,8 +66,69 @@ describe('hint ability', () => {
     expect(button!.textContent).toContain('2');
   });
 
-  it('hides the hint button for characters without the hint ability', () => {
+  it('disables the button after the uses run out', () => {
+    setCharacter('en-emily');
+    const state = gameReducer(initialState, { type: 'START_STAGE', stage, enemy });
+    act(() => {
+      root.render(
+        <StageScreen canvasRef={{ current: null }} state={state} stage={stage} languageLabel="EN" />
+      );
+    });
+    const button = () =>
+      [...container.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes('힌트')) as
+        | HTMLButtonElement
+        | undefined;
+    for (let i = 0; i < 3; i += 1) {
+      act(() => {
+        button()!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+    }
+    expect(button()!.disabled).toBe(true);
+  });
+
+  it('shows no ability button at all for characters whose ability is not implemented yet', () => {
+    // 부활형(올리버)은 아직 구현 전이다. 예전에는 ABILITY_USES.revive = 1 때문에
+    // "💡 부활 1" 버튼이 떴고, 누르면 힌트 로직이 돌아갔다.
     setCharacter('en-oliver');
+    const state = gameReducer(initialState, { type: 'START_STAGE', stage, enemy });
+    act(() => {
+      root.render(
+        <StageScreen canvasRef={{ current: null }} state={state} stage={stage} languageLabel="EN" />
+      );
+    });
+    const abilityButtons = [...container.querySelectorAll('button')].filter((b) =>
+      /힌트|부활|콤보/.test(b.textContent ?? '')
+    );
+    expect(abilityButtons).toHaveLength(0);
+  });
+
+  it('uses the language-aware expected character (Korean jamo, not the whole syllable)', () => {
+    // 한국어는 자모 단위로 입력한다. 완성형 음절을 보여주면 다음 자모를 놓친다.
+    setCharacter('kr-hana');
+    const state = gameReducer(initialState, { type: 'START_STAGE', stage, enemy });
+    act(() => {
+      root.render(
+        <StageScreen
+          canvasRef={{ current: null }}
+          state={state}
+          stage={stage}
+          languageLabel="KR"
+          getExpectedChar={() => 'ㅇ'}
+        />
+      );
+    });
+    const button = [...container.querySelectorAll('button')].find((b) =>
+      (b.textContent ?? '').includes('힌트')
+    );
+    expect(button, 'hint button').toBeTruthy();
+    act(() => {
+      button!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(container.querySelector('[data-testid="ability-hint"]')?.textContent).toContain('ㅇ');
+  });
+
+  it('drops a stale hint when the word changes', () => {
+    setCharacter('en-emily');
     const state = gameReducer(initialState, { type: 'START_STAGE', stage, enemy });
     act(() => {
       root.render(
@@ -77,6 +138,23 @@ describe('hint ability', () => {
     const button = [...container.querySelectorAll('button')].find((b) =>
       (b.textContent ?? '').includes('힌트')
     );
-    expect(button).toBeUndefined();
+    act(() => {
+      button!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(container.querySelector('[data-testid="ability-hint"]')).not.toBeNull();
+
+    const nextWord = { ...enemy, id: 'e2', target: { ...enemy.target, text: 'world', acceptedInputs: ['world'] } };
+    const nextState = { ...state, currentEnemy: nextWord, buffer: '' };
+    act(() => {
+      root.render(
+        <StageScreen canvasRef={{ current: null }} state={nextState} stage={stage} languageLabel="EN" />
+      );
+    });
+    expect(container.querySelector('[data-testid="ability-hint"]')).toBeNull();
+    // 사용 횟수는 스테이지 단위다. 단어가 바뀌어도 다시 채워지지 않는다.
+    const after = [...container.querySelectorAll('button')].find((b) =>
+      (b.textContent ?? '').includes('힌트')
+    );
+    expect(after!.textContent).toContain('2');
   });
 });

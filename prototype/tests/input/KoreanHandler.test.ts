@@ -29,6 +29,65 @@ describe('KoreanHandler', () => {
     });
   });
 
+  describe('Hint char (jamo level)', () => {
+    const mockEvent = (key: string) =>
+      ({ key, isComposing: false, preventDefault: () => {} } as KeyboardEvent);
+    const type = (...keys: string[]) => keys.forEach((k) => handler.handleKey(mockEvent(k)));
+
+    it('asks for the first jamo of the word', () => {
+      handler.setTarget({ text: '가', acceptedInputs: ['가'], level: 1 });
+      expect(handler.getHintChar()).toBe('ㄱ');
+    });
+
+    it('asks for the vowel after the consonant (가)', () => {
+      handler.setTarget({ text: '가', acceptedInputs: ['가'], level: 1 });
+      type('ㄱ');
+      expect(handler.getHintChar()).toBe('ㅏ');
+    });
+
+    it('asks for the vowel, not the final consonant, in a closed syllable (한)', () => {
+      handler.setTarget({ text: '한', acceptedInputs: ['한'], level: 1 });
+      type('ㅎ');
+      expect(handler.getHintChar()).toBe('ㅏ');
+    });
+
+    it('asks for the final consonant once the vowel is in (한)', () => {
+      handler.setTarget({ text: '한', acceptedInputs: ['한'], level: 1 });
+      type('ㅎ', 'ㅏ');
+      expect(handler.getHintChar()).toBe('ㄴ');
+    });
+
+    it('moves to the next syllable in order (한글)', () => {
+      handler.setTarget({ text: '한글', acceptedInputs: ['한글'], level: 1 });
+      type('ㅎ');
+      expect(handler.getHintChar()).toBe('ㅏ');
+      type('ㅏ', 'ㄴ');
+      expect(handler.getHintChar()).toBe('ㄱ');
+      type('ㄱ');
+      expect(handler.getHintChar()).toBe('ㅡ');
+      type('ㅡ');
+      expect(handler.getHintChar()).toBe('ㄹ');
+    });
+
+    it('handles compound vowels one jamo at a time (과자)', () => {
+      handler.setTarget({ text: '과자', acceptedInputs: ['과자'], level: 1 });
+      type('ㄱ');
+      expect(handler.getHintChar()).toBe('ㅗ');
+      type('ㅗ');
+      expect(handler.getHintChar()).toBe('ㅏ');
+      type('ㅏ');
+      expect(handler.getHintChar()).toBe('ㅈ');
+    });
+
+    it('never returns a whole syllable while the word is unfinished', () => {
+      handler.setTarget({ text: '한국어', acceptedInputs: ['한국어'], level: 1 });
+      type('ㅎ');
+      const hint = handler.getHintChar();
+      expect(hint).not.toBe('한');
+      expect(hint.length).toBe(1);
+    });
+  });
+
   describe('Jamo Composition - Basic Syllables', () => {
     it('should compose "한" (ㄱ+ㅏ+ㄴ)', () => {
       const target: Target = {

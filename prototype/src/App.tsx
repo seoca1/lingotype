@@ -887,6 +887,7 @@ export function App() {
         onCanvasClick={handleCanvasClick}
         onBackToMenu={handleOSEscape}
         onWordTimeout={handleWordTimeout}
+        getExpectedChar={() => handlerRef.current?.getHintChar() ?? ''}
       />
       <OSKeyboardInput
         ref={osKeyboardRef}

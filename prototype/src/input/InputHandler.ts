@@ -32,6 +32,9 @@ export interface InputHandler {
   /** 다음 입력해야 할 문자 (가상 키보드 힌트용) */
   getExpectedChar(): string;
 
+  /** 다음 입력해야 할 키 (자모 단위 언어는 자모). 능력 힌트용 */
+  getHintChar(): string;
+
   /** 현재 입력이 완료되었는지 확인 (Enter 키 확정용) */
   checkCompletion(): boolean;
 }
@@ -90,6 +93,12 @@ export abstract class BaseInputHandler implements InputHandler {
   }
 
   getExpectedChar(): string {
+    return this.expectedChar();
+  }
+
+  // 힌트 버튼이 보여 줄 "다음 입력". 기본은 다음 글자 그대로이고,
+  // 자모 단위로 입력하는 언어는 하위 클래스가 좁힌다.
+  getHintChar(): string {
     return this.expectedChar();
   }
 
