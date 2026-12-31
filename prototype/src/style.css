@@ -2668,3 +2668,65 @@ button:hover {
   outline: 2px solid #00d9ff;
   outline-offset: 2px;
 }
+
+/* 하루 한 판 도전 — 메뉴 카드 */
+.daily-challenge-card {
+  margin: 12px auto 4px;
+  max-width: 720px;
+  padding: 14px 16px;
+  border: 1px solid #3b82f6;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.daily-challenge-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.daily-challenge-card__icon { font-size: 22px; }
+.daily-challenge-card__title { font-weight: 700; }
+.daily-challenge-card__sub { font-size: 12px; opacity: 0.8; }
+.daily-challenge-card__start {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: none;
+  background: #3b82f6;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.daily-challenge-card__done p {
+  margin: 0 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.daily-challenge-card__done small { opacity: 0.75; }
+
+/* 하루 한 판 도전 — 결과 한 줄 */
+.daily-share {
+  margin: 12px auto;
+  padding: 12px 14px;
+  border: 1px dashed #3b82f6;
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+}
+.daily-share__line {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.daily-share__copy {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #3b82f6;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}

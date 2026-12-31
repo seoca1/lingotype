@@ -14,6 +14,12 @@ import {
   type StageLockInfo,
 } from '../data/stageLock.js';
 import { getStreakDisplay } from '../data/dailyStreak.js';
+import {
+  formatShareLine,
+  getChallengeResult,
+  getTodayChallenge,
+  isChallengeDone,
+} from '../data/dailyChallenge.js';
 import { getUnlockedBadges, getTotalBadgeCount } from '../data/badges.js';
 
 interface MenuProps {
@@ -26,6 +32,8 @@ interface MenuProps {
   onShowOptions?: () => void;
   onShowBadges?: () => void;
   stageRecords?: Record<string, StageRecord>;
+  /** 오늘의 도전(하루 한 판) 시작 */
+  onStartDailyChallenge?: () => void;
 }
 
 const TIER_LABELS: Record<StageTier, string> = {
@@ -125,6 +133,7 @@ export function Menu({
   onShowOptions,
   onShowBadges,
   stageRecords,
+  onStartDailyChallenge,
 }: MenuProps) {
   // 현재 언어의 스테이지만 필터링
   const languageStages = SAMPLE_STAGES.filter((s) => s.language === language);
@@ -150,6 +159,9 @@ export function Menu({
 
   // Phase J: daily streak display
   const streak = getStreakDisplay();
+  const challengeDone = isChallengeDone(language);
+  const challengeResult = getChallengeResult(language);
+  const challengeWords = getTodayChallenge(language);
   const [unlockedBadges, setUnlockedBadges] = useState(() => getUnlockedBadges());
   const totalBadges = getTotalBadgeCount();
 
@@ -238,6 +250,36 @@ export function Menu({
 
   return (
     <div className="menu">
+      {onStartDailyChallenge && (
+        <section className="daily-challenge-card" data-testid="daily-challenge-card">
+          <div className="daily-challenge-card__head">
+            <span className="daily-challenge-card__icon">🎯</span>
+            <div>
+              <div className="daily-challenge-card__title">오늘의 도전</div>
+              <div className="daily-challenge-card__sub">
+                오늘의 단어 {challengeWords.length}개 · 하루 한 판
+              </div>
+            </div>
+          </div>
+          {challengeDone && challengeResult ? (
+            <div className="daily-challenge-card__done">
+              <p data-testid="daily-challenge-result">
+                {formatShareLine(challengeResult)}
+              </p>
+              <small>오늘은 마쳤어요. 내일 또 만나요.</small>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="daily-challenge-card__start"
+              onClick={onStartDailyChallenge}
+              data-testid="daily-challenge-start"
+            >
+              시작하기 →
+            </button>
+          )}
+        </section>
+      )}
       <header className="menu-header">
         <div className="menu-header-top">
           <button className="back-btn" onClick={onBackToLanguageSelect}>

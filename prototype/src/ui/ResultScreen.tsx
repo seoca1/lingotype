@@ -46,6 +46,8 @@ interface ResultScreenProps {
   clearedStageId?: string;
   /** 목숨을 다 잃어 실패로 끝난 스테이지 */
   failed?: boolean;
+  /** 하루 한 판 도전 결과 한 줄. 있으면 복사 버튼과 함께 보여 준다. */
+  dailyShareLine?: string;
 }
 
 /** A single weak-word chip entry — id + optional stats from wordMastery. */
@@ -115,7 +117,22 @@ export function ResultScreen({
   stageRecords,
   clearedStageId,
   failed = false,
+  dailyShareLine,
 }: ResultScreenProps) {
+  const [shareCopied, setShareCopied] = useState(false);
+
+  const handleCopyShare = async () => {
+    if (!dailyShareLine) return;
+    try {
+      await navigator.clipboard.writeText(dailyShareLine);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      // 클립보드를 못 쓰는 환경에서는 문구를 그대로 보여 준다.
+      setShareCopied(false);
+    }
+  };
+
   const [dailyLessonOpen, setDailyLessonOpen] = useState(false);
   const [dailyLessonDismissed, setDailyLessonDismissed] = useState(false);
 
@@ -218,6 +235,15 @@ export function ResultScreen({
         <p>Score: <strong>{score}</strong></p>
         <p>Defeated: <strong>{enemiesDefeated}</strong></p>
       </div>
+
+      {dailyShareLine && (
+        <div className="daily-share" data-testid="daily-share">
+          <p className="daily-share__line">{dailyShareLine}</p>
+          <button type="button" className="daily-share__copy" onClick={handleCopyShare}>
+            {shareCopied ? '복사됨 ✓' : '한 줄 복사'}
+          </button>
+        </div>
+      )}
 
       {/* Phase I: Newly Unlocked Stages Banner */}
       {newlyUnlocked.length > 0 && (

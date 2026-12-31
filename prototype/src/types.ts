@@ -98,6 +98,11 @@ export interface StageConfig {
   romajiHint?: boolean;
   missions: MissionConfig[];
   unlockRequirement?: number;
+  /**
+   * 고정 단어 목록. 있으면 코퍼스 필터를 건너뛰고 이 단어들을 이 순서대로 쓴다.
+   * 하루 한 판 도전처럼 "오늘은 누가 해도 같은 문제"가 필요한 모드에서 쓴다.
+   */
+  fixedWords?: string[];
 }
 
 export interface MissionConfig {

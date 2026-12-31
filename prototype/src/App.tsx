@@ -25,6 +25,13 @@ import { SAMPLE_STAGES } from './data/stages.js';
 import { getLanguage } from './language/index.js';
 import { Renderer } from './engine/Renderer.js';
 import { Menu } from './ui/Menu.js';
+import {
+  buildChallengeStage,
+  formatShareLine,
+  getChallengeResult,
+  recordChallengeResult,
+  toDateKey,
+} from './data/dailyChallenge.js';
 import { StageScreen } from './ui/StageScreen.js';
 import { ResultScreen } from './ui/ResultScreen.js';
 import { Tutorial } from './ui/Tutorial.js';
@@ -139,6 +146,7 @@ export function App() {
   // 저장된 진행도 로드
   const [state, dispatch] = useReducer(gameReducer, initialState, (initial) => {
     const savedProgress = loadProgress();
+
     if (savedProgress) {
       // stageRecords가 없는 경우 초기화 (하위 호환성)
       if (!savedProgress.stageRecords) {
@@ -160,6 +168,36 @@ export function App() {
   const osKeyboardRef = useRef<{ focus: () => void } | null>(null);
   const recentCharsRef = useRef<string[]>([]);
   const characterRef = useRef<CharacterState>(createInitialCharacterState());
+
+  // 하루 한 판 도전: 결과 기록과 공유 한 줄
+  const challengeStageNow = state.currentStage;
+  const isChallengeStage = Boolean(challengeStageNow?.id?.startsWith('daily-challenge'));
+  const recordedChallengeRef = useRef<string | null>(null);
+  const [, bumpChallenge] = useState(0);
+  useEffect(() => {
+    if (state.phase !== 'result' || !isChallengeStage || !challengeStageNow) return;
+    if (recordedChallengeRef.current === challengeStageNow.id) return;
+    recordedChallengeRef.current = challengeStageNow.id;
+    recordChallengeResult({
+      language: challengeStageNow.language,
+      words: challengeStageNow.fixedWords ?? [],
+      cleared: state.enemiesDefeated,
+      total: challengeStageNow.fixedWords?.length ?? 0,
+      accuracy: state.accuracy,
+      wpm: state.wpm,
+      livesLeft: state.lives,
+      score: state.score,
+      passed: !state.stageFailed,
+    });
+    bumpChallenge((n) => n + 1);
+  }, [state.phase, isChallengeStage, challengeStageNow, state.enemiesDefeated, state.accuracy, state.wpm, state.lives, state.score, state.stageFailed]);
+
+  const dailyShareLine = isChallengeStage
+    ? (() => {
+        const recorded = getChallengeResult(challengeStageNow!.language, toDateKey());
+        return recorded ? formatShareLine(recorded) : undefined;
+      })()
+    : undefined;
 
   // 진행도 자동 저장
   useEffect(() => {
@@ -270,6 +308,18 @@ export function App() {
     // it duplicated handler.handleKey() calls, causing every keystroke to register
     // twice (one from input element, one from window listener after bubble-up).
   }, [state.phase, state.currentStage, state.currentEnemy]);
+
+  /**
+   * 하루 한 판 도전. 오늘의 단어 5개를 고정으로 넣은 스테이지를 만든다.
+   * 오늘 이미 마쳤으면 시작하지 않고 메뉴로 돌려보낸다.
+   */
+  const handleStartDailyChallenge = () => {
+    if (!selectedLanguage) return;
+    const today = toDateKey();
+    if (getChallengeResult(selectedLanguage, today)) return;
+    const challengeStage = buildChallengeStage(selectedLanguage, today) as unknown as StageConfig;
+    handleStartStage(challengeStage);
+  };
 
   const handleStartStage = (stage: StageConfig) => {
     // Phase I: Guard — refuse to start locked stages
@@ -511,6 +561,7 @@ export function App() {
         onShowOptions={() => setShowOptions(true)}
         onShowBadges={() => setShowBadges(true)}
         stageRecords={state.player.stageRecords}
+        onStartDailyChallenge={handleStartDailyChallenge}
       />
     );
   }
@@ -530,6 +581,7 @@ export function App() {
     );
   }
 
+
   if (state.phase === 'result') {
     const stageLanguage = state.currentStage?.language as
       | 'en' | 'jp' | 'es' | 'kr' | undefined;
@@ -544,6 +596,7 @@ export function App() {
         stageRecords={state.player.stageRecords}
         clearedStageId={state.currentStage?.id}
         failed={state.stageFailed}
+        dailyShareLine={dailyShareLine}
         onPracticeStage={(stageId) => {
           // Find the stage and start it
           const stage = SAMPLE_STAGES.find((s) => s.id === stageId);
@@ -563,12 +616,14 @@ export function App() {
         onShowCharacterSelect={handleShowCharacterSelect}
         onBackToLanguageSelect={handleBackToLanguageSelect}
         stageRecords={state.player.stageRecords}
+        onStartDailyChallenge={handleStartDailyChallenge}
       />
     );
   }
 
   const stage = state.currentStage;
   const enabled = state.phase === 'stage';
+
 
   /**
    * 단어 제한 시간이 끝났을 때. 목숨을 하나 잃고 다음 단어로 넘어간다.

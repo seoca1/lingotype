@@ -17,6 +17,29 @@ export interface StageState {
 }
 
 export function createStageState(config: StageConfig, corpus: WordEntry[]): StageState {
+  // 고정 단어 모드(하루 한 판 도전 등): 필터·셔플 없이 주어진 순서를 그대로 쓴다.
+  if (config.fixedWords && config.fixedWords.length > 0) {
+    const byDisplay = new Map(corpus.map((entry) => [entry.display, entry]));
+    const fixed: WordEntry[] = [];
+    config.fixedWords.forEach((word, index) => {
+      const entry = byDisplay.get(word);
+      if (entry) {
+        fixed.push(entry);
+      } else {
+        // 코퍼스에 없는 단어는 그대로 만들어 쓴다 (오늘의 단어가 바뀌어도 판은 열린다).
+        fixed.push({ id: `fixed-${index}-${word}`, display: word, level: 1 });
+      }
+    });
+    const fixedEnemies = fixed.slice(0, config.wordCount).map((word) => createEnemy(word, config.language));
+    return {
+      config,
+      enemies: fixedEnemies,
+      currentIndex: 0,
+      startTime: Date.now(),
+      failed: false,
+    };
+  }
+
   const initialFiltered = filterCorpus(corpus, config);
 
   // If we don't have enough entries to fill the requested wordCount,
