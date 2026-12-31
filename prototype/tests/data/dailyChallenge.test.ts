@@ -21,6 +21,7 @@ import {
   resetDailyChallenge,
   toDateKey,
 } from '../../src/data/dailyChallenge.js';
+import { getChallengeStreak } from '../../src/data/dailyChallenge.js';
 import { getStreakState, resetStreak } from '../../src/data/dailyStreak.js';
 
 const base = {
@@ -98,18 +99,50 @@ describe('daily challenge', () => {
   });
 
   describe('streak', () => {
-    it('extends the streak on a pass', () => {
+    it('starts the streak at 1 on a pass', () => {
       recordChallengeResult(base, { today: '2026-12-30' });
-      const streak = getStreakState();
-      expect(streak.currentStreak).toBe(1);
-      expect(streak.lastPlayedDate).toBe('2026-12-30');
+      const streak = getChallengeStreak('en');
+      expect(streak.current).toBe(1);
+      expect(streak.lastDate).toBe('2026-12-30');
+      expect(streak.total).toBe(1);
     });
 
-    it('resets the streak on a fail', () => {
+    it('continues the streak on the next day', () => {
       recordChallengeResult(base, { today: '2026-12-29' });
-      expect(getStreakState().currentStreak).toBe(1);
+      recordChallengeResult(base, { today: '2026-12-30' });
+      expect(getChallengeStreak('en').current).toBe(2);
+    });
+
+    it('starts over after a skipped day', () => {
+      recordChallengeResult(base, { today: '2026-12-28' });
+      recordChallengeResult(base, { today: '2026-12-30' });
+      expect(getChallengeStreak('en').current).toBe(1);
+    });
+
+    it('breaks only the current streak on a fail, keeping the best record and total', () => {
+      recordChallengeResult(base, { today: '2026-12-28' });
+      recordChallengeResult(base, { today: '2026-12-29' });
+      const before = getChallengeStreak('en');
+      expect(before.current).toBe(2);
+      expect(before.longest).toBe(2);
 
       recordChallengeResult({ ...base, passed: false, cleared: 2 }, { today: '2026-12-30' });
+      const after = getChallengeStreak('en');
+      expect(after.current).toBe(0);
+      // 최고 기록과 총 일수는 지우지 않는다.
+      expect(after.longest).toBe(2);
+      expect(after.total).toBe(2);
+    });
+
+    it('keeps streaks separate per language', () => {
+      recordChallengeResult(base, { today: '2026-12-30' });
+      recordChallengeResult({ ...base, language: 'kr', passed: false }, { today: '2026-12-30' });
+      expect(getChallengeStreak('en').current).toBe(1);
+      expect(getChallengeStreak('kr').current).toBe(0);
+    });
+
+    it('does not touch the general stage streak', () => {
+      recordChallengeResult(base, { today: '2026-12-30' });
       expect(getStreakState().currentStreak).toBe(0);
     });
   });
@@ -119,6 +152,16 @@ describe('daily challenge', () => {
       const { result } = recordChallengeResult(base, { today: '2026-12-30' });
       const line = formatShareLine(result, { streak: 3 });
       expect(line).toBe('링고타입 12-30 · EN · 5/5 · ACC 96% · WPM 42 · 🔥3일');
+    });
+
+    it('marks a failed run', () => {
+      const { result } = recordChallengeResult(
+        { ...base, passed: false, cleared: 2 },
+        { today: '2026-12-30' },
+      );
+      const line = formatShareLine(result, { streak: 0 });
+      expect(line).toContain('2/5');
+      expect(line).toContain('실패');
     });
 
     it('omits the streak when there is none', () => {

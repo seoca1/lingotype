@@ -67,7 +67,15 @@ export function StageScreen({
 }: StageScreenProps) {
   const audio = getAudioManager();
   const [volume, setVolume] = useState(audio.getVolume());
-  const [soundEnabled, setSoundEnabled] = useState(audio.isEnabled());
+  // 저장된 설정을 먼저 따른다. 오디오 매니저의 현재 값만 보면, 새로고침 뒤
+  // 스테이지에서 저장해 둔 음소거가 풀린 것처럼 보인다.
+  const [soundEnabled, setSoundEnabled] = useState(() => loadOptions().sound);
+
+  useEffect(() => {
+    audio.setEnabled(soundEnabled);
+    // 스테이지가 열릴 때 저장된 설정을 오디오 매니저에 한 번 반영한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Phase B-3: hover tooltip state
   const [hoveredTarget, setHoveredTarget] = useState<{
@@ -124,6 +132,11 @@ export function StageScreen({
   useEffect(() => {
     setHintChar(null);
   }, [state.currentEnemy?.id]);
+
+  // 입력이 진행되면 힌트는 이미 틀린 안내가 된다. 한 글자라도 넣으면 지운다.
+  useEffect(() => {
+    setHintChar(null);
+  }, [state.buffer]);
 
   useEffect(
     () => () => {

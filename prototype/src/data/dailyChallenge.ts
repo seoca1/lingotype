@@ -11,9 +11,11 @@
 
 import type { Language, WordEntry } from '../types.js';
 import { CORPUS } from './corpus.js';
-import { recordPlay, resetStreak, getStreakState } from './dailyStreak.js';
+// 연속 일수는 도전 전용 저장소를 쓴다. 일반 스테이지 연속 일수(dailyStreak)와
+// 섞이면 한 언어의 도전 실패가 전체 기록을 지우거나, 일반 플레이가 도전 기록을 밀어 올린다.
 
 const STORAGE_KEY = 'typing-language-daily-challenge';
+const STREAK_KEY = 'typing-language-daily-challenge-streak';
 export const CHALLENGE_WORD_COUNT = 5;
 
 export interface DailyChallengeResult {
@@ -74,6 +76,86 @@ function saveStore(store: ChallengeStore): void {
       // memory fallback already set
     }
   }
+}
+
+export interface ChallengeStreak {
+  /** 현재 연속 일수 */
+  current: number;
+  /** 최고 기록 */
+  longest: number;
+  /** 마지막으로 도전을 마친 날 (YYYY-MM-DD) */
+  lastDate: string;
+  /** 도전을 마친 총 일수 */
+  total: number;
+}
+
+type StreakStore = Record<string, ChallengeStreak>;
+
+let memoryStreaks: StreakStore = {};
+
+const EMPTY_STREAK: ChallengeStreak = { current: 0, longest: 0, lastDate: '', total: 0 };
+
+function loadStreaks(): StreakStore {
+  if (hasWorkingLocalStorage()) {
+    try {
+      const raw = window.localStorage.getItem(STREAK_KEY);
+      if (raw) return JSON.parse(raw) as StreakStore;
+    } catch {
+      // fall through
+    }
+  }
+  return memoryStreaks;
+}
+
+function saveStreaks(store: StreakStore): void {
+  memoryStreaks = store;
+  if (hasWorkingLocalStorage()) {
+    try {
+      window.localStorage.setItem(STREAK_KEY, JSON.stringify(store));
+    } catch {
+      // memory fallback already set
+    }
+  }
+}
+
+/** 언어별 도전 연속 일수 (수정 없이 읽기) */
+export function getChallengeStreak(language: Language): ChallengeStreak {
+  return loadStreaks()[language] ?? { ...EMPTY_STREAK };
+}
+
+function previousDate(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const date = new Date(y, (m ?? 1) - 1, d ?? 1);
+  date.setDate(date.getDate() - 1);
+  return toDateKey(date);
+}
+
+/** 성공: 어제 했으면 이어지고, 아니면 1부터. 같은 날 두 번은 변화 없음. */
+function extendStreak(language: Language, dateKey: string): ChallengeStreak {
+  const store = loadStreaks();
+  const current = store[language] ?? { ...EMPTY_STREAK };
+  if (current.lastDate === dateKey) return current;
+
+  const nextCurrent = current.lastDate === previousDate(dateKey) ? current.current + 1 : 1;
+  const next: ChallengeStreak = {
+    current: nextCurrent,
+    longest: Math.max(current.longest, nextCurrent),
+    lastDate: dateKey,
+    total: current.total + 1,
+  };
+  store[language] = next;
+  saveStreaks(store);
+  return next;
+}
+
+/** 실패: 현재 연속만 0으로 끊는다. 최고 기록·총 일수는 남긴다. */
+function breakStreak(language: Language): ChallengeStreak {
+  const store = loadStreaks();
+  const current = store[language] ?? { ...EMPTY_STREAK };
+  const next: ChallengeStreak = { ...current, current: 0 };
+  store[language] = next;
+  saveStreaks(store);
+  return next;
 }
 
 function pad(n: number): string {
@@ -188,9 +270,9 @@ export function recordChallengeResult(
   saveStore(store);
 
   if (stored.passed) {
-    recordPlay(today);
+    extendStreak(stored.language, today);
   } else {
-    resetStreak();
+    breakStreak(stored.language);
   }
 
   return { result: stored, alreadyDone: false };
@@ -201,22 +283,23 @@ export function formatShareLine(
   result: DailyChallengeResult,
   options: { streak?: number; languageLabel?: string } = {},
 ): string {
-  const streak = options.streak ?? getStreakState().currentStreak;
+  const streak = options.streak ?? getChallengeStreak(result.language).current;
   const label = options.languageLabel ?? result.language.toUpperCase();
-  const dateLabel = result.date.slice(5).replace('-', '-');
+  const dateLabel = result.date.slice(5); // YYYY-MM-DD → MM-DD
   const parts = [
     `링고타입 ${dateLabel}`,
     label,
     `${result.cleared}/${result.total}`,
-    `ACC ${Math.round(result.accuracy)}%`,
-    `WPM ${Math.round(result.wpm)}`,
   ];
+  if (!result.passed) parts.push('실패');
+  parts.push(`ACC ${Math.round(result.accuracy)}%`, `WPM ${Math.round(result.wpm)}`);
   if (streak > 0) parts.push(`🔥${streak}일`);
   return parts.join(' · ');
 }
 
 export function resetDailyChallenge(): void {
   saveStore({});
+  saveStreaks({});
 }
 
 /** 오늘의 도전 스테이지 설정. 고정 단어 5개로 바로 시작할 수 있게 만든다. */

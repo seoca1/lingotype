@@ -178,23 +178,29 @@ export function App() {
     if (state.phase !== 'result' || !isChallengeStage || !challengeStageNow) return;
     if (recordedChallengeRef.current === challengeStageNow.id) return;
     recordedChallengeRef.current = challengeStageNow.id;
-    recordChallengeResult({
-      language: challengeStageNow.language,
-      words: challengeStageNow.fixedWords ?? [],
-      cleared: state.enemiesDefeated,
-      total: challengeStageNow.fixedWords?.length ?? 0,
-      accuracy: state.accuracy,
-      wpm: state.wpm,
-      livesLeft: state.lives,
-      score: state.score,
-      passed: !state.stageFailed,
-    });
+    // 자정을 넘겨 끝나도 시작한 날의 도전으로 기록한다 (id 끝이 YYYY-MM-DD).
+    const challengeDate = challengeStageNow.id.split('-').slice(-3).join('-');
+    recordChallengeResult(
+      {
+        language: challengeStageNow.language,
+        words: challengeStageNow.fixedWords ?? [],
+        cleared: state.enemiesDefeated,
+        total: challengeStageNow.fixedWords?.length ?? 0,
+        accuracy: state.accuracy,
+        wpm: state.wpm,
+        livesLeft: state.lives,
+        score: state.score,
+        passed: !state.stageFailed,
+      },
+      { today: challengeDate },
+    );
     bumpChallenge((n) => n + 1);
   }, [state.phase, isChallengeStage, challengeStageNow, state.enemiesDefeated, state.accuracy, state.wpm, state.lives, state.score, state.stageFailed]);
 
   const dailyShareLine = isChallengeStage
     ? (() => {
-        const recorded = getChallengeResult(challengeStageNow!.language, toDateKey());
+        const challengeDate = challengeStageNow!.id.split('-').slice(-3).join('-');
+        const recorded = getChallengeResult(challengeStageNow!.language, challengeDate);
         return recorded ? formatShareLine(recorded) : undefined;
       })()
     : undefined;
@@ -770,7 +776,8 @@ export function App() {
 
         // Phase I/II fix: persist stage record so Menu shows ✓/stars and
         // tier-based lock chain recognizes this stage as cleared.
-        if (state.currentStage) {
+        // 하루 한 판 도전은 진행도·배지·해금에 쌓지 않는다 (날짜별 기록이 무한히 늘어난다).
+        if (state.currentStage && !state.currentStage.id.startsWith('daily-challenge')) {
           dispatch({
             type: 'UPDATE_STAGE_RECORD',
             stageId: state.currentStage.id,

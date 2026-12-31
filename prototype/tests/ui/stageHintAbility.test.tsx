@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { loadOptions, saveOptions } from '../../src/state/optionsStorage.js';
 import { StageScreen } from '../../src/ui/StageScreen.js';
 import { setCharacter, resetCharacterSelector } from '../../src/character/CharacterSelector.js';
 import { gameReducer, initialState } from '../../src/state/gameReducer.js';
@@ -84,6 +85,53 @@ describe('hint ability', () => {
       });
     }
     expect(button()!.disabled).toBe(true);
+  });
+
+  it('opens with the saved sound setting, not the audio manager default', () => {
+    const before = loadOptions();
+    saveOptions({ ...before, sound: true });
+    setCharacter('en-emily');
+    const state = gameReducer(initialState, { type: 'START_STAGE', stage, enemy });
+    act(() => {
+      root.render(
+        <StageScreen canvasRef={{ current: null }} state={state} stage={stage} languageLabel="EN" />
+      );
+    });
+    const soundBtn = [...container.querySelectorAll('button')].find((b) =>
+      (b.getAttribute('aria-label') ?? '').includes('sound effects')
+    );
+    // sound=true로 저장돼 있으면 "음소거하기" 버튼이 보인다(현재 켜짐).
+    expect(soundBtn?.getAttribute('aria-label')).toBe('Mute sound effects');
+    saveOptions({ ...before, sound: false });
+  });
+
+  it('clears the hint as soon as typing continues', () => {
+    setCharacter('en-emily');
+    const state = gameReducer(initialState, { type: 'START_STAGE', stage, enemy });
+    act(() => {
+      root.render(
+        <StageScreen canvasRef={{ current: null }} state={state} stage={stage} languageLabel="EN" />
+      );
+    });
+    const button = [...container.querySelectorAll('button')].find((b) =>
+      (b.textContent ?? '').includes('힌트')
+    );
+    act(() => {
+      button!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(container.querySelector('[data-testid="ability-hint"]')).not.toBeNull();
+
+    act(() => {
+      root.render(
+        <StageScreen
+          canvasRef={{ current: null }}
+          state={{ ...state, buffer: 'h' }}
+          stage={stage}
+          languageLabel="EN"
+        />
+      );
+    });
+    expect(container.querySelector('[data-testid="ability-hint"]')).toBeNull();
   });
 
   it('shows no ability button at all for characters whose ability is not implemented yet', () => {
